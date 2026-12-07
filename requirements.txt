@@ -1,0 +1,5 @@
+# Optional dependencies for the PDF preparation and export scripts
+# (scripts/prepare_pdf.py, scripts/export_pdf.py, scripts/layout_alignment.py, scripts/toc_navigation.py).
+# Note: scripts/run_units.py uses only the Python 3.9+ standard library and requires no third-party packages.
+pymupdf>=1.24.0
+fonttools>=4.50.0
