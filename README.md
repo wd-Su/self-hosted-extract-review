@@ -11,6 +11,8 @@ A production-tested **AI Agent Skill** and **standalone batch pipeline** for hig
 
 The Agent Skill entry point is [SKILL.md](SKILL.md). Models, endpoints, concurrency, and tools are configured per task—compatible with local tools, self-hosted OpenAI-compatible servers (vLLM, SGLang, Ollama, llama.cpp, etc.), authorized APIs, native batch APIs, or existing agent orchestrators.
 
+For a searchable scanned PDF with navigation, run `python scripts/quick_pdf.py --source input.pdf --output searchable.pdf`. It uses the integrated `scanned-pdf-ocr` implementation (RapidOCR with PP-OCRv6), keeps the visible source pages, adds evidenced navigation, and emits a compact `warnings` + `audit` JSON summary so an agent can gatekeep quality with minimal tokens (inspecting only the few printed TOC or flagged pages if warnings fire, without page-by-page review). Choose `--mode toc` for navigation or `--mode ocr` for the text layer alone. Full page-by-page model review is a separate workflow. [Local PDF commands & gatekeeping](references/pdf-quick.md)
+
 ## Key Features
 
 - **Zero-dependency batch runner (`scripts/run_units.py`)**: Built purely on the Python 3.9+ standard library for any OpenAI-compatible `/v1` vision/chat endpoint.
@@ -51,22 +53,25 @@ flowchart TD
 ├── README.md                     # English documentation (this file)
 ├── README.zh-CN.md               # Chinese documentation
 ├── references/
+│   ├── pdf-quick.md              # Local OCR and navigation modes (Chinese)
 │   └── pdf-workflow.md           # Detailed scanned-PDF extraction & export guide (Chinese)
 ├── scripts/
+│   ├── quick_pdf.py              # Local OCR and PDF navigation entry point
+│   ├── ocr_pdf.py                # Integrated scanned-pdf-ocr implementation
 │   ├── run_units.py              # Zero-dependency parallel batch runner (Python 3.9+ stdlib)
 │   ├── prepare_pdf.py            # PDF page renderer & OCR layout extractor
 │   ├── export_pdf.py             # Searchable PDF overlay, bookmark & Markdown exporter
 │   ├── layout_alignment.py       # Word-box & ink-geometry text alignment engine
 │   ├── toc_navigation.py         # Verified TOC link & bookmark planner
 │   └── winocr.ps1                # Windows Runtime OCR worker (word boxes + text angle)
-├── requirements.txt              # Optional dependencies for PDF preparation & export
+├── requirements.txt              # Dependencies for the PDF tools
 └── LICENSE                       # MIT License
 ```
 
 ## Requirements
 
 - **Batch runner (`scripts/run_units.py`)**: Python **3.9+** (standard library only, no third-party dependencies).
-- **PDF preparation & export (`scripts/prepare_pdf.py`, `scripts/export_pdf.py`)**: Python **3.10+**, `pymupdf`, and `fonttools`:
+- **PDF tools** use Python **3.10+**. Install PyMuPDF, fontTools, and the default RapidOCR runtime with:
   ```bash
   pip install -r requirements.txt
   ```

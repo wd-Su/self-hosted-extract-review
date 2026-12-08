@@ -4,7 +4,11 @@
 
 入口是 [SKILL.md](SKILL.md)。这套链路适用于批量提取、核对和交付。模型、端点、并发和工具按任务配置。可以用本地工具、授权的模型 API、服务原生批处理或已有调度器。示例脚本适配 OpenAI 兼容接口。
 
-## 工作流程图
+## 本机 PDF 快速处理
+
+`scripts/quick_pdf.py` 默认用集成的 `scanned-pdf-ocr`（RapidOCR / PP-OCRv6）写入可选文字层，再创建有依据的目录跳转。可从终端运行，也可选只加目录或只做 OCR。不逐页调用大模型，同时在输出 JSON 中内置了 `warnings` 告警与头中尾抽样体检，便于 Agent 以极低 token 完成轻量把关，仅在命中目录或识别红灯时定向查看少数问题页。[命令、把关流程与目录参数](references/pdf-quick.md)
+
+## 按需启用的完整提取与审核流程
 
 ```mermaid
 flowchart TD

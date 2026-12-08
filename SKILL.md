@@ -1,9 +1,15 @@
 ---
 name: self-hosted-extract-review
-description: 用本地、自托管或用户授权的 API 模型批量提取和校对 PDF、扫描图、长文档及结构一致的数据单元。适用于需要并行执行、逐单元审核、可续跑记录和经验证导出的任务。
+description: 用 RapidOCR 为扫描 PDF 加可选文字层与可核验的目录跳转，也支持按需使用自托管模型提取、校对和验证导出。
 ---
 
 # 自托管模型提取与审核
+
+## PDF 快速模式
+
+扫描 PDF 默认直接运行 [本地 PDF 命令](references/pdf-quick.md)。`quick_pdf.py` 先用内置 `scanned-pdf-ocr` 的 RapidOCR 生成可选文字层，再为有证据的目录项写入跳转。可选 `--mode toc` 只加目录或 `--mode ocr` 只加文字层。交付前由当前 Agent 审阅 `warnings` 和 `audit` 摘要，遇到告警时查看对应目录和目标页。经核验的更正用 `--manifest` 配合 `--replace-navigation` 写入新 PDF，再确认落点。默认使用当前 Agent 做轻量把关，用户要求逐页校订、提取 LaTeX 或多智能体审核时进入完整工作流。
+
+## 完整提取与审核
 
 先确定输入范围、交付格式、质量标准和用户允许的推理端点。将任务划成可独立验收的单元。相邻内容影响判断时，提供必要片段并标明归属。
 

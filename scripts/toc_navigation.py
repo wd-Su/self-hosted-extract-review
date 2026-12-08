@@ -241,7 +241,7 @@ def measured_words(page, data):
     evidence = data.get("evidence") or ()
     if evidence:
         for line in evidence:
-            for value in line.get("words", ()):
+            for value in line.get("words") or (line,):
                 box = pdf.Rect(value["bbox"])
                 if not data.get("evidence_displayed"):
                     box = box * page.rotation_matrix

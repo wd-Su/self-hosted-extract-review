@@ -551,7 +551,8 @@ def verify_measured_geometry(page, rows, box, angle):
             raise ValueError(f"Selection is outside its measured position on page {page.number + 1}")
 
 
-def verify(source, output, text_by_page, outline, added_links, measured_by_page):
+def verify(source, output, text_by_page, outline, added_links, measured_by_page, *, removed_links=None):
+    removed_links = removed_links or {}
     with pdf.open(source) as original, pdf.open(output) as result:
         if (
             len(original) != len(result) or original.get_page_labels() != result.get_page_labels()
@@ -571,6 +572,10 @@ def verify(source, output, text_by_page, outline, added_links, measured_by_page)
             if i + 1 in measured_by_page:
                 verify_measured_geometry(page, *measured_by_page[i + 1])
             old_links = Counter(link_key(link) for link in old.get_links())
+            for key in removed_links.get(i + 1, ()):
+                if old_links[key] <= 0:
+                    raise ValueError(f"Replacement link was absent from the source on page {i + 1}")
+                old_links[key] -= 1
             current_links = list(page.get_links())
             remaining = Counter(link_key(link) for link in current_links)
             if any(remaining[key] < count for key, count in old_links.items()):
