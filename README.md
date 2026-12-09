@@ -13,6 +13,24 @@ The Agent Skill entry point is [SKILL.md](SKILL.md). Models, endpoints, concurre
 
 For a searchable scanned PDF with navigation, run `python scripts/quick_pdf.py --source input.pdf --output searchable.pdf`. It uses the integrated `scanned-pdf-ocr` implementation (RapidOCR with PP-OCRv6), keeps the visible source pages, adds evidenced navigation, and emits a compact `warnings` + `audit` JSON summary so an agent can gatekeep quality with minimal tokens (inspecting only the few printed TOC or flagged pages if warnings fire, without page-by-page review). Choose `--mode toc` for navigation or `--mode ocr` for the text layer alone. Full page-by-page model review is a separate workflow. [Local PDF commands & gatekeeping](references/pdf-quick.md)
 
+## Showcase: 485-Page Scanned Textbook
+
+End-to-end result on a 485-page pure-image Chinese CS textbook (*Computer Networks, 8th Ed.* / 《计算机网络（第8版）》) using local Quick Mode + Lightweight AI Gatekeeping:
+
+![Real-World Benchmark and Lightweight AI Gatekeeping](assets/demo-gatekeeping-benchmark.png)
+
+### 1. Lossless Searchable Dual-Layer PDF (Before vs. After)
+
+Every scanned page stays 100% pixel-identical while an aligned invisible text layer with subsetted CJK fonts (`+2.44 MB`, 0 missing glyphs across 561,312 characters) makes prose, headings, and architecture diagrams immediately searchable and copyable:
+
+![Before vs After Searchable Dual-Layer PDF](assets/demo-ocr-searchable.png)
+
+### 2. Verified 3-Level Sidebar Outline & Clickable Printed TOC
+
+Upgraded from 17 coarse chapter-only bookmarks (0 links) to **252 verified 3-level bookmarks** and **247 pixel-aligned clickable TOC hotspots** across pages 6–11—all verified exact at `printed_page + 11` while inspecting only the 6 printed TOC pages (zero LLM tokens on the 479 body pages):
+
+![3-Level Sidebar Bookmarks and Clickable Printed TOC](assets/demo-toc-navigation.png)
+
 ## Key Features
 
 - **Zero-dependency batch runner (`scripts/run_units.py`)**: Built purely on the Python 3.9+ standard library for any OpenAI-compatible `/v1` vision/chat endpoint.
@@ -52,6 +70,7 @@ flowchart TD
 ├── SKILL.md                      # Agent Skill entry point (Chinese)
 ├── README.md                     # English documentation (this file)
 ├── README.zh-CN.md               # Chinese documentation
+├── assets/                       # README showcase figures (real textbook run)
 ├── references/
 │   ├── pdf-quick.md              # Local OCR and navigation modes (Chinese)
 │   └── pdf-workflow.md           # Detailed scanned-PDF extraction & export guide (Chinese)
