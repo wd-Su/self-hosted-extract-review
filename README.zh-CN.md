@@ -6,7 +6,7 @@
 
 ## 本机 PDF 快速处理
 
-`scripts/quick_pdf.py` 默认用集成的 `scanned-pdf-ocr`（RapidOCR / PP-OCRv6）写入可选文字层，再创建有依据的目录跳转。可从终端运行，也可选只加目录或只做 OCR。不逐页调用大模型，同时在输出 JSON 中内置了 `warnings` 告警与头中尾抽样体检，便于 Agent 以极低 token 完成轻量把关，仅在命中目录或识别红灯时定向查看少数问题页。[命令、把关流程与目录参数](references/pdf-quick.md)
+`scripts/quick_pdf.py` 默认用集成的 `scanned-pdf-ocr`（RapidOCR / PP-OCRv6）写入可选文字层，再创建有依据的目录跳转；针对大体积扫描件，还可追加 `--compress`（或 `--compress-preset balanced|crisp|compact|compat-jpeg`）在**识别与目录校验完成后**调用 `scripts/compress_pdf.py` 做智能瘦身（常见缩小 60%–75%，并复验文字层、书签和链接完整保留）。可从终端运行，也可选只加目录或只做 OCR。不逐页调用大模型，同时在输出 JSON 中内置了 `warnings` 告警与头中尾抽样体检，便于 Agent 以极低 token 完成轻量把关，仅在命中目录或识别红灯时定向查看少数问题页。[命令、压缩选项、把关流程与目录参数](references/pdf-quick.md)
 
 ## 实测效果展示（485 页扫描教材）
 

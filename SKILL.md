@@ -7,7 +7,7 @@ description: 用 RapidOCR 为扫描 PDF 加可选文字层与可核验的目录�
 
 ## PDF 快速模式
 
-扫描 PDF 默认直接运行 [本地 PDF 命令](references/pdf-quick.md)。`quick_pdf.py` 先用内置 `scanned-pdf-ocr` 的 RapidOCR 生成可选文字层，再为有证据的目录项写入跳转。可选 `--mode toc` 只加目录或 `--mode ocr` 只加文字层。交付前由当前 Agent 审阅 `warnings` 和 `audit` 摘要，遇到告警时查看对应目录和目标页。经核验的更正用 `--manifest` 配合 `--replace-navigation` 写入新 PDF，再确认落点。默认使用当前 Agent 做轻量把关，用户要求逐页校订、提取 LaTeX 或多智能体审核时进入完整工作流。
+扫描 PDF 默认直接运行 [本地 PDF 命令](references/pdf-quick.md)。`quick_pdf.py` 先用内置 `scanned-pdf-ocr` 的 RapidOCR 生成可选文字层，再为有证据的目录项写入跳转；如源 PDF 体积过大，可追加 `--compress`（或 `--compress-preset balanced|crisp|compact|compat-jpeg`）在**识别与目录校验完成后**对扫描图像做智能瘦身，同时复验文字层、书签和链接完整保留。可选 `--mode toc` 只加目录或 `--mode ocr` 只加文字层。交付前由当前 Agent 审阅 `warnings` 和 `audit` 摘要，遇到告警时查看对应目录和目标页。经核验的更正用 `--manifest` 配合 `--replace-navigation` 写入新 PDF，再确认落点。默认使用当前 Agent 做轻量把关，用户要求逐页校订、提取 LaTeX 或多智能体审核时进入完整工作流。
 
 ## 完整提取与审核
 

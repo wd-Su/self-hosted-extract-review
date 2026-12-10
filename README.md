@@ -11,7 +11,7 @@ A production-tested **AI Agent Skill** and **standalone batch pipeline** for hig
 
 The Agent Skill entry point is [SKILL.md](SKILL.md). Models, endpoints, concurrency, and tools are configured per task—compatible with local tools, self-hosted OpenAI-compatible servers (vLLM, SGLang, Ollama, llama.cpp, etc.), authorized APIs, native batch APIs, or existing agent orchestrators.
 
-For a searchable scanned PDF with navigation, run `python scripts/quick_pdf.py --source input.pdf --output searchable.pdf`. It uses the integrated `scanned-pdf-ocr` implementation (RapidOCR with PP-OCRv6), keeps the visible source pages, adds evidenced navigation, and emits a compact `warnings` + `audit` JSON summary so an agent can gatekeep quality with minimal tokens (inspecting only the few printed TOC or flagged pages if warnings fire, without page-by-page review). Choose `--mode toc` for navigation or `--mode ocr` for the text layer alone. Full page-by-page model review is a separate workflow. [Local PDF commands & gatekeeping](references/pdf-quick.md)
+For a searchable scanned PDF with navigation, run `python scripts/quick_pdf.py --source input.pdf --output searchable.pdf`. It uses the integrated `scanned-pdf-ocr` implementation (RapidOCR with PP-OCRv6), keeps the visible source pages by default, adds evidenced navigation, and emits a compact `warnings` + `audit` JSON summary so an agent can gatekeep quality with minimal tokens (inspecting only the few printed TOC or flagged pages if warnings fire, without page-by-page review). For oversized scans, add `--compress` (or `--compress-preset balanced|crisp|compact|compat-jpeg`) to run smart post-OCR image compression (`scripts/compress_pdf.py`) *after* recognition and TOC verification, shrinking typical scans by 60%–75% while verifying that text layers, bookmarks, and links remain 100% intact. Choose `--mode toc` for navigation or `--mode ocr` for the text layer alone. Full page-by-page model review is a separate workflow. [Local PDF commands, compression & gatekeeping](references/pdf-quick.md)
 
 ## Showcase: 485-Page Scanned Textbook
 
@@ -75,8 +75,9 @@ flowchart TD
 │   ├── pdf-quick.md              # Local OCR and navigation modes (Chinese)
 │   └── pdf-workflow.md           # Detailed scanned-PDF extraction & export guide (Chinese)
 ├── scripts/
-│   ├── quick_pdf.py              # Local OCR and PDF navigation entry point
+│   ├── quick_pdf.py              # Local OCR, PDF navigation & optional post-OCR compression entry point
 │   ├── ocr_pdf.py                # Integrated scanned-pdf-ocr implementation
+│   ├── compress_pdf.py           # Smart post-OCR scanned-PDF compressor (JP2/JPEG, bg clean, lossless checks)
 │   ├── run_units.py              # Zero-dependency parallel batch runner (Python 3.9+ stdlib)
 │   ├── prepare_pdf.py            # PDF page renderer & OCR layout extractor
 │   ├── export_pdf.py             # Searchable PDF overlay, bookmark & Markdown exporter

@@ -15,6 +15,7 @@
 ```powershell
 python -m pip install -r requirements.txt
 python scripts/quick_pdf.py --source input.pdf --output searchable-with-toc.pdf
+python scripts/quick_pdf.py --source input.pdf --output compact-searchable-with-toc.pdf --no-cls --compress
 python scripts/quick_pdf.py --mode toc --source input.pdf --output navigable.pdf
 python scripts/quick_pdf.py --mode ocr --source input.pdf --output searchable.pdf
 ```
@@ -54,3 +55,30 @@ python scripts/quick_pdf.py --mode toc --engine none --source draft.pdf --output
 3. **仅在命中红灯时定向看图兜底（只看问题页，不看全书）**：
    - **目录告警**：把出问题的印刷目录页和必要的目标标题区交给当前 Agent。结合印刷页码、正文标题和测得的目录行框确认更正，然后用上面的替换命令写入新副本。重开更正后的 PDF，核对被修改的书签及链接落点。
    - **OCR 红灯**（`high_ratio_low_text_pages`、`missing_font_chars` 或 `ocr_text_samples` 明显乱码/缺字）：只渲染 **1–2 页**异常页确认是空白/插图还是识别失败；若属扫描偏淡或字号过小，提高 `--dpi 250–300` 或换 `--model-type medium` 定向或全本重跑。
+
+## 可选识别后智能压缩（`--compress` / `scripts/compress_pdf.py`）
+
+当扫描版 PDF 体积过大（如百兆以上的高码率灰度/伪彩扫描书）时，可在 `quick_pdf.py` 中启用可选的**识别后压缩**。压缩会在**原始高分扫描件完成 OCR、目录写入与无损校验之后**执行，保证识别率零折损，并在压缩后再次复验页数、页标签、文字层、书签和全部点击链接完全不变：
+
+```powershell
+# OCR + 目录完成后自动压缩（默认 balanced：JPEG2000 33dB + 200 DPI 上限 + 灰度页轻度去底灰透字）
+python scripts/quick_pdf.py --source huge_scan.pdf --output small_searchable.pdf --no-cls --compress
+
+# 指定更保真或更紧凑预设，或覆盖编码/DPI/去底灰行为
+python scripts/quick_pdf.py --source huge_scan.pdf --output crisp_searchable.pdf --no-cls --compress-preset crisp
+python scripts/quick_pdf.py --source huge_scan.pdf --output legacy_searchable.pdf --no-cls --compress-preset compat-jpeg
+
+# 也可对已有成品（包括完整审核工作流导出的 PDF）单独执行压缩
+python scripts/compress_pdf.py reviewed.pdf -o reviewed_compressed.pdf --preset balanced
+```
+
+| 预设 (`--compress-preset`) | 编码 | 最大 DPI | 质量 | 去底灰透字 | 适用场景 |
+| --- | --- | --- | --- | --- | --- |
+| `balanced`（默认） | `jp2` | `200` | `33 dB` | 开 (`white=222`) | 通用扫描教材、含灰度插图/工程图（常见缩小 60%–75%） |
+| `crisp` | `jp2` | `240` | `36 dB` | 开 (`white=230`) | 极密公式、精细图纸、高保真归档 |
+| `compact` | `jp2` | `180` | `30 dB` | 开 (`white=216`) | 移动端阅读、极限省空间 |
+| `compat-jpeg` | `jpeg` | `200` | `Q70` | 开 (`white=222`) | 需兼容极老旧不支持 JPEG2000 的 PDF 阅读器 |
+
+- 自动区分真彩封面/彩图与伪彩灰度扫描页；单张图压缩节省不足 8% 时自动保留原流，绝不反向膨胀。
+- 含深色底纹或古籍原色需保留纸张原貌时，可加 `--compress-no-clean-bg`（独立脚本为 `--no-clean-bg`）。
+- 启用压缩后，最终 JSON 摘要的 `compression` 字段会报告 `before_size_mb`、`after_size_mb`、`saved_mb`、`size_ratio_pct` 和 `verified`。

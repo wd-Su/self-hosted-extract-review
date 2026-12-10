@@ -266,15 +266,46 @@ def run(args):
                 if any(compact(page.get_text(sort=False)) != expected[i] for i, page in enumerate(original, 1)):
                     raise RuntimeError("Bookmark-only mode changed the text layer.")
         staged = stage_path(output)
+        compressed_staged = None
+        compression_report = {}
+        do_compress = bool(
+            args.compress
+            or args.compress_preset is not None
+            or args.compress_codec is not None
+            or args.compress_max_dpi is not None
+            or args.compress_no_clean_bg
+        )
         try:
             doc.save(staged, garbage=3, encryption=pymupdf.PDF_ENCRYPT_KEEP)
             verify(source, staged, expected, outline, added, {}, removed_links=removed_links)
             warnings, audit = build_audit_summary(
                 doc, doc.get_toc(simple=True), ocr_report, toc_report, do_ocr=do_ocr, do_toc=do_toc,
             )
-            publish([(staged, output)])
+            publish_target = staged
+            if do_compress:
+                import compress_pdf
+
+                compressed_staged = stage_path(output)
+                with redirect_stdout(sys.stderr):
+                    compression_report = compress_pdf.compress_pdf(
+                        staged,
+                        compressed_staged,
+                        preset=args.compress_preset or "balanced",
+                        codec=args.compress_codec,
+                        max_dpi=args.compress_max_dpi,
+                        clean_bg=False if args.compress_no_clean_bg else None,
+                        workers=args.ocr_workers,
+                        verify=True,
+                        quiet=args.quiet,
+                    )
+                if compression_report.get("warnings"):
+                    warnings.extend(f"compress:{msg}" for msg in compression_report["warnings"])
+                publish_target = compressed_staged
+            publish([(publish_target, output)])
         finally:
             staged.unlink(missing_ok=True)
+            if compressed_staged is not None:
+                compressed_staged.unlink(missing_ok=True)
 
     return {
         "pdf": str(output),
@@ -287,6 +318,7 @@ def run(args):
         "audit": audit,
         "ocr": ocr_report,
         "navigation": toc_report,
+        "compression": compression_report,
     }
 
 
@@ -313,6 +345,16 @@ def main():
     p.add_argument("--manifest", type=Path, help="Verified navigation JSON with outline and/or links")
     p.add_argument("--replace-navigation", action="store_true",
                    help="Apply a verified manifest over the existing outline and matching links")
+    p.add_argument("--compress", action="store_true",
+                   help="Compress scanned page images after OCR and navigation verification (keeps text, bookmarks, and links intact)")
+    p.add_argument("--compress-preset", choices=("balanced", "crisp", "compact", "compat-jpeg"), default=None,
+                   help="Post-OCR compression preset (implies --compress; default when --compress is set: balanced)")
+    p.add_argument("--compress-codec", choices=("jp2", "jpeg"), default=None,
+                   help="Override post-OCR image codec (implies --compress)")
+    p.add_argument("--compress-max-dpi", type=int, default=None,
+                   help="Cap compressed image DPI after OCR (implies --compress)")
+    p.add_argument("--compress-no-clean-bg", action="store_true",
+                   help="Disable grayscale paper bleed-through cleaning during post-OCR compression (implies --compress)")
     p.add_argument("--quiet", action="store_true", help="Only print the final JSON summary")
     args = p.parse_args()
     if args.mode == "toc" and args.pages:
@@ -327,6 +369,8 @@ def main():
         p.error("--checkpoint requires a RapidOCR text-layer mode")
     if args.dpi <= 0 or args.toc_scan_limit <= 0:
         p.error("--dpi and --toc-scan-limit must be positive")
+    if args.compress_max_dpi is not None and args.compress_max_dpi <= 0:
+        p.error("--compress-max-dpi must be positive")
     if args.ocr_workers < 0:
         p.error("--ocr-workers must be zero or positive")
     try:
